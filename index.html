@@ -121,6 +121,12 @@
     <button class="ghost" onclick="clearRounds()">Clear</button>
     <div class="out" id="g_out"></div>
   </div>
+
+  <div class="card">
+    <h2>Next-round prediction</h2>
+    <p class="note">Refreshes automatically after every multiplier you add.</p>
+    <div id="g_prediction"></div>
+  </div>
 </section>
 
 <section id="verify">
@@ -313,6 +319,7 @@ function renderPredict(){
   const call = $('p_call');
   if (rounds.length < 15) {
     call.innerHTML = '<div class="call"><div class="n">—</div><div class="z">Log 15 rounds to activate the models</div></div>';
+    syncLoggerPrediction();
     return;
   }
 
@@ -337,6 +344,13 @@ function renderPredict(){
       '<div class="z">' + (consensus ? agree + ' of 4 agree on ' + BIN[top] : 'No consensus, ' + agree + ' of 4 at most') + '</div>' +
     '</div>' +
     '<p class="note">' + (consensus ? 'Consensus is not correctness. Check the scoreboard first.' : 'A split call is a coin flip with extra steps.') + '</p>';
+  syncLoggerPrediction();
+}
+
+function syncLoggerPrediction(){
+  const target = $('g_prediction');
+  const source = $('p_call');
+  if (target && source) target.innerHTML = source.innerHTML;
 }
 
 function doBacktest(){
@@ -526,6 +540,7 @@ function recordRound(v){
     });
     saveScore();
   }
+  renderPredict();
 }
 
 function addRound(){
