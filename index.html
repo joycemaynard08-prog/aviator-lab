@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aviator Lab</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#0b0e14;color:#e6edf3;font-family:ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:1.55}
+  header{padding:18px 16px 10px;max-width:820px;margin:0 auto}
+  h1{font-size:20px;margin:0 0 3px}
+  .tag{color:#8b949e;font-size:12px;margin:0}
+  .banner{background:#161b22;border:1px solid #30363d;border-left:3px solid #1f6feb;border-radius:8px;padding:10px 12px;margin:14px 0 0;font-size:12px;color:#a9b4c0}
+  .banner b{color:#e6edf3}
+  nav{display:flex;gap:6px;overflow-x:auto;padding:14px 16px;max-width:820px;margin:0 auto}
+  nav button{flex:0 0 auto;background:#161b22;border:1px solid #30363d;color:#8b949e;border-radius:20px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap}
+  nav button.on{background:#1f6feb;border-color:#388bfd;color:#fff}
+  nav button.hot{border-color:#238636;color:#3fb950}
+  nav button.on.hot{background:#238636;border-color:#2ea043;color:#fff}
+  main{max-width:820px;margin:0 auto;padding:0 16px 60px}
+  section{display:none}
+  section.on{display:block}
+  .card{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:14px;margin-bottom:14px}
+  h2{font-size:15px;margin:0 0 6px;color:#79c0ff}
+  p.note{color:#8b949e;font-size:12px;margin:0 0 10px}
+  label{display:block;color:#8b949e;font-size:11px;text-transform:uppercase;margin:0 0 4px}
+  input,select{width:100%;font-family:ui-monospace,monospace;font-size:13px;background:#0b0e14;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:9px;margin-bottom:10px}
+  button.act{background:#238636;border:1px solid #2ea043;color:#fff;font-weight:600;font-size:13px;border-radius:6px;padding:9px 16px;cursor:pointer;font-family:inherit}
+  button.bigact{width:100%;background:#1f6feb;border:1px solid #388bfd;color:#fff;font-weight:700;font-size:15px;border-radius:8px;padding:14px;cursor:pointer;font-family:inherit}
+  button.ghost{background:#21262d;border:1px solid #30363d;color:#c9d1d9;font-weight:600;font-size:12px;border-radius:6px;padding:8px 13px;cursor:pointer;font-family:inherit}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+  .row>div{flex:1;min-width:90px}
+  .out{margin-top:12px;font-family:ui-monospace,monospace;font-size:12px;white-space:pre-wrap;word-break:break-all;display:none}
+  .out.show{display:block}
+  .big{font-size:22px;font-weight:700;color:#58a6ff;font-family:ui-monospace,monospace}
+  .ok{color:#3fb950}.bad{color:#f85149}.warn{color:#d29922}
+  table{width:100%;border-collapse:collapse;font-size:12px;font-family:ui-monospace,monospace}
+  th,td{text-align:right;padding:6px;border-bottom:1px solid #21262d}
+  th:first-child,td:first-child{text-align:left}
+  th{color:#8b949e;font-weight:500}
+  .rl{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #21262d;font-family:ui-monospace,monospace;font-size:13px}
+  .rl:last-child{border:0}
+  .rl span:first-child{color:#8b949e}
+  .bar{height:8px;border-radius:4px;background:#21262d;overflow:hidden;margin:4px 0 0}
+  .bar i{display:block;height:100%}
+  .verdict{margin-top:12px;padding:10px;border-radius:6px;text-align:center;font-weight:700;font-size:14px}
+  .v-good{background:#0f2d1a;color:#3fb950;border:1px solid #238636}
+  .v-mid{background:#2d2410;color:#d29922;border:1px solid #9e6a03}
+  .v-bad{background:#2d1214;color:#f85149;border:1px solid #8b2c31}
+  .chips{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
+  .chip{background:#0b0e14;border:1px solid #30363d;border-radius:5px;padding:3px 8px;font-family:ui-monospace,monospace;font-size:12px}
+  .chip.lo{color:#f85149;border-color:#5c2b2e}
+  .chip.hi{color:#3fb950;border-color:#1e4a2b}
+  .call{background:#0b0e14;border:2px solid #1f6feb;border-radius:10px;padding:16px;text-align:center;margin:12px 0}
+  .call .n{font-size:40px;font-weight:800;font-family:ui-monospace,monospace;color:#58a6ff;line-height:1}
+  .call .z{color:#8b949e;font-size:12px;margin-top:6px}
+  .win{background:#0f2d1a;border:2px solid #2ea043;border-radius:10px;padding:16px;text-align:center;margin-bottom:12px}
+  .win .wl{color:#3fb950;font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+  .win .wn{color:#8b949e;font-size:12px;margin:3px 0 10px}
+  .win .wx{font-size:46px;font-weight:800;font-family:ui-monospace,monospace;color:#3fb950;line-height:1}
+  .win .wz{color:#8b949e;font-size:12px;margin-top:10px;line-height:1.6}
+  .others{margin-top:12px;border-top:1px solid #238636;padding-top:10px;font-family:ui-monospace,monospace;font-size:12px;color:#8b949e;text-align:left}
+  footer{max-width:820px;margin:0 auto;padding:0 16px 40px;color:#6e7681;font-size:11px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Aviator Lab</h1>
+  <p class="tag">Offline calculator, verifier and model race. Nothing leaves this device.</p>
+  <div class="banner"><b>Run the test, get the call.</b> The backtest ranks all four models and immediately outputs the winner's cashout for the next round. Every call is scored live before the round resolves, so nothing can cherry-pick.</div>
+</header>
+
+<nav>
+  <button class="hot" data-t="predict">Race</button>
+  <button data-t="log">Logger</button>
+  <button class="on" data-t="verify">Verify</button>
+  <button data-t="hash">Hash to x</button>
+  <button data-t="odds">Odds</button>
+  <button data-t="survive">Survival</button>
+  <button data-t="stake">Staking</button>
+  <button data-t="help">How to</button>
+</nav>
+
+<main>
+
+<section id="predict">
+  <div class="card">
+    <h2>Live scoreboard</h2>
+    <p class="note">Scored automatically every time you log a round. This is the only number that matters.</p>
+    <div id="p_board"></div>
+    <button class="ghost" onclick="resetScore()" style="margin-top:10px">Reset scoreboard</button>
+  </div>
+
+  <div class="card">
+    <h2>Run the test</h2>
+    <p class="note">Replays your history, ranks all four, then calls the next round with whichever model actually won.</p>
+    <button class="bigact" onclick="doBacktest()">RUN TEST</button>
+    <div class="out" id="p_bt"></div>
+  </div>
+
+  <div class="card">
+    <h2>All current calls</h2>
+    <div class="chips" id="p_recent"></div>
+    <button class="ghost" onclick="renderPredict()">Refresh</button>
+    <div id="p_call"></div>
+  </div>
+</section>
+
+<section id="log">
+  <div class="card">
+    <h2>Round logger</h2>
+    <p class="note">Type each multiplier as it lands and press Enter. Every model's call is scored against it automatically.</p>
+    <label>Multiplier</label><input id="g_in" placeholder="1.82">
+    <button class="act" onclick="addRound()">Add</button>
+    <button class="ghost" onclick="undoRound()">Undo</button>
+    <button class="ghost" onclick="clearRounds()">Clear</button>
+    <div class="out" id="g_out"></div>
+  </div>
+</section>
+
+<section id="verify">
+  <div class="card">
+    <h2>Verify a finished round</h2>
+    <label>Server seed</label><input id="v_ss" placeholder="paste server seed">
+    <label>Client seed 1</label><input id="v_c1" placeholder="Player N1">
+    <label>Client seed 2</label><input id="v_c2" placeholder="Player N2">
+    <label>Client seed 3</label><input id="v_c3" placeholder="Player N3">
+    <div class="row">
+      <div><label>Result shown</label><input id="v_res" placeholder="1.82"></div>
+      <div><label>Build</label><select id="v_build"><option value="97">Spribe 97%</option><option value="96">Studio 96%</option></select></div>
+    </div>
+    <button class="act" onclick="doVerify()">Verify</button>
+    <div class="out" id="v_out"></div>
+  </div>
+</section>
+
+<section id="hash">
+  <div class="card">
+    <h2>Hash to multiplier</h2>
+    <label>Combined hash</label><input id="h_in" placeholder="f0fbffc79944c">
+    <label>Build</label><select id="h_build"><option value="97">Spribe 97%</option><option value="96">Studio 96%</option></select>
+    <button class="act" onclick="doHash()">Convert</button>
+    <div class="out" id="h_out"></div>
+  </div>
+  <div class="card">
+    <h2>Hash leak detector</h2>
+    <label>Paste text</label><input id="l_in" placeholder="paste anything">
+    <button class="act" onclick="doLeak()">Scan</button>
+    <div class="out" id="l_out"></div>
+  </div>
+</section>
+
+<section id="odds">
+  <div class="card">
+    <h2>Break-even table</h2>
+    <table><thead><tr><th>Cashout</th><th>Reaches</th><th>Per unit</th><th>Between hits</th></tr></thead><tbody id="o_tb"></tbody></table>
+  </div>
+  <div class="card">
+    <h2>Streak calculator</h2>
+    <div class="row">
+      <div><label>Target</label><input id="s_x" type="number" step="0.1" value="2"></div>
+      <div><label>Misses in a row</label><input id="s_n" type="number" step="1" value="8"></div>
+    </div>
+    <button class="act" onclick="doStreak()">Calculate</button>
+    <div class="out" id="s_out"></div>
+  </div>
+</section>
+
+<section id="survive">
+  <div class="card">
+    <h2>Ruin simulator</h2>
+    <div class="row">
+      <div><label>Target</label><input id="r_x" type="number" step="0.1" value="1.5"></div>
+      <div><label>Bankroll</label><input id="r_b" type="number" step="10" value="500"></div>
+      <div><label>Stake</label><input id="r_s" type="number" step="1" value="10"></div>
+      <div><label>Rounds</label><input id="r_n" type="number" step="10" value="100"></div>
+    </div>
+    <button class="act" onclick="doSurvive()">Run 20,000 sessions</button>
+    <div class="out" id="r_out"></div>
+  </div>
+</section>
+
+<section id="stake">
+  <div class="card">
+    <h2>Staking plans, head to head</h2>
+    <div class="row">
+      <div><label>Target</label><input id="k_x" type="number" step="0.1" value="2"></div>
+      <div><label>Bankroll</label><input id="k_b" type="number" step="10" value="500"></div>
+      <div><label>Base stake</label><input id="k_s" type="number" step="1" value="10"></div>
+      <div><label>Rounds</label><input id="k_n" type="number" step="10" value="100"></div>
+    </div>
+    <button class="act" onclick="doStake()">Compare</button>
+    <div class="out" id="k_out"></div>
+  </div>
+</section>
+
+<section id="help">
+  <div class="card">
+    <h2>The four models</h2>
+    <p class="note"><b>Transition</b> counts which bucket followed the current one. A Markov chain with smoothing.</p>
+    <p class="note"><b>Recent 25</b> picks the most frequent bucket in the last 25 rounds. Tests short-term clustering.</p>
+    <p class="note"><b>Reversion</b> bets against the last round: after 3x+ it calls 1.01-1.49x, after 2x it calls 1.50-1.99x, otherwise 2.00-2.99x.</p>
+    <p class="note"><b>Fixed</b> always calls 1.01-1.49x, which hits 32.3% by construction. This is the bar.</p>
+    <h3>Scoring rules</h3>
+    <p class="note">A hit means the actual multiplier landed in the called bucket. Calls lock before the round resolves. Under 100 scored rounds treat every difference as noise, and under 40 the test warns you.</p>
+    <h3>Why the winner is not always right</h3>
+    <p class="note">The test picks whichever model suits your logged history best. That is in-sample fitting. It can and will be wrong on the next round, which is why the live scoreboard outranks it.</p>
+  </div>
+</section>
+
+</main>
+
+<footer>All four models are statistical guesses, none read the seed. 97% RTP holds regardless. Not affiliated with Spribe.</footer>
+
+<script>
+const E = 2n ** 52n;
+const $ = id => document.getElementById(id);
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,'0')).join('');
+const sha512 = async s => hex(await crypto.subtle.digest('SHA-512', new TextEncoder().encode(s)));
+const clean = s => s.replace(/[^0-9a-f]/gi,'').toLowerCase();
+const multFrom = (h, base) => Math.max(1, Number((BigInt(base) * E) / (E - BigInt('0x' + h.slice(0,13)))) / 100);
+const reach = x => Math.min(1, 0.97 / x);
+
+const BIN = ['1.00x','1.01-1.49','1.50-1.99','2.00-2.99','3.00-4.99','5.00-9.99','10.00-19.99','20x+'];
+const EXP = [0.03, 0.32333, 0.16167, 0.16167, 0.12933, 0.097, 0.0485, 0.0485];
+const CASH = [1.01, 1.15, 1.55, 2.05, 3.10, 5.20, 10.5, 20.0];
+const binOf = v => v <= 1 ? 0 : v < 1.5 ? 1 : v < 2 ? 2 : v < 3 ? 3 : v < 5 ? 4 : v < 10 ? 5 : v < 20 ? 6 : 7;
+
+const MODELS = [
+  { id: 'markov', name: 'Transition' },
+  { id: 'window', name: 'Recent 25' },
+  { id: 'rev',    name: 'Reversion' },
+  { id: 'base',   name: 'Fixed 1.01-1.49' }
+];
+
+document.querySelectorAll('nav button').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('nav button').forEach(o => o.classList.remove('on'));
+    document.querySelectorAll('section').forEach(o => o.classList.remove('on'));
+    b.classList.add('on'); $(b.dataset.t).classList.add('on');
+    if (b.dataset.t === 'predict') renderPredict();
+  };
+});
+
+if (!crypto.subtle) document.querySelector('.banner').innerHTML = '<b>crypto.subtle missing.</b> Serve over http:// or https://, not file://.';
+
+let rounds = [];
+try { rounds = JSON.parse(localStorage.getItem('aviator_rounds') || '[]'); } catch(e) { rounds = []; }
+const save = () => { try { localStorage.setItem('aviator_rounds', JSON.stringify(rounds)); } catch(e){} };
+
+let score = {};
+try { score = JSON.parse(localStorage.getItem('aviator_score') || '{}'); } catch(e) { score = {}; }
+MODELS.forEach(m => { if (!score[m.id]) score[m.id] = { h: 0, n: 0 }; });
+const saveScore = () => { try { localStorage.setItem('aviator_score', JSON.stringify(score)); } catch(e){} };
+
+function mMarkov(hist){
+  const T = Array.from({length:8}, () => new Array(8).fill(0));
+  const g = new Array(8).fill(0);
+  for (let i = 1; i < hist.length; i++){ T[binOf(hist[i-1])][binOf(hist[i])]++; g[binOf(hist[i])]++; }
+  const cur = binOf(hist[hist.length-1]);
+  const sc = T[cur].map((c, i) => c + 0.3 * g[i] + 0.5);
+  const total = sc.reduce((a,b) => a+b, 0);
+  let best = 0; sc.forEach((v, i) => { if (v > sc[best]) best = i; });
+  return { bucket: best, conf: sc[best] / total };
+}
+function mWindow(hist){
+  const c = new Array(8).fill(0.5);
+  hist.slice(-25).forEach(v => c[binOf(v)]++);
+  const total = c.reduce((a,b) => a+b, 0);
+  let best = 0; c.forEach((v, i) => { if (v > c[best]) best = i; });
+  return { bucket: best, conf: c[best] / total };
+}
+function mRev(hist){
+  const last = hist[hist.length-1];
+  return { bucket: last >= 3 ? 1 : last >= 2 ? 2 : 3, conf: 0 };
+}
+function mBase(){ return { bucket: 1, conf: EXP[1] }; }
+
+function predictWith(id, hist){
+  if (id === 'markov') return mMarkov(hist);
+  if (id === 'window') return mWindow(hist);
+  if (id === 'rev') return mRev(hist);
+  return mBase();
+}
+const accOf = id => score[id].n ? score[id].h / score[id].n * 100 : 0;
+
+function renderPredict(){
+  const board = $('p_board');
+  const scored = Math.max(...MODELS.map(m => score[m.id].n));
+  const leader = MODELS.reduce((a, b) => accOf(b.id) > accOf(a.id) ? b : a, MODELS[0]);
+  const baseAcc = accOf('base');
+
+  let bh = '<table><thead><tr><th>Model</th><th>Hits</th><th>Scored</th><th>Accuracy</th><th>vs fixed</th></tr></thead><tbody>';
+  MODELS.forEach(m => {
+    const s = score[m.id], a = accOf(m.id), d = a - baseAcc;
+    const col = m.id === 'base' ? '#8b949e' : d > 1 ? '#3fb950' : d < -1 ? '#f85149' : '#d29922';
+    bh += '<tr><td>' + m.name + '</td><td>' + s.h + '</td><td>' + s.n + '</td><td style="color:' + col + '">' + (s.n ? a.toFixed(1) + '%' : '—') + '</td><td style="color:' + col + '">' + (m.id === 'base' || !s.n ? '—' : (d > 0 ? '+' : '') + d.toFixed(1)) + '</td></tr>';
+  });
+  bh += '</tbody></table>';
+  if (scored < 100) bh += '<p class="note warn" style="margin-top:10px">' + scored + ' rounds scored. Under 100, every difference here is noise.</p>';
+  bh += '<div class="verdict ' + (scored < 100 ? 'v-mid' : leader.id === 'base' ? 'v-bad' : 'v-good') + '">' +
+    (scored < 100 ? 'Keep logging' : leader.id === 'base' ? 'The fixed guess is winning. Models add nothing.' : leader.name + ' leads by ' + (accOf(leader.id) - baseAcc).toFixed(1) + ' pts') + '</div>';
+  board.innerHTML = bh;
+
+  $('p_recent').innerHTML = rounds.slice(-12).map(v =>
+    '<span class="chip ' + (v >= 2 ? 'hi' : 'lo') + '">' + v.toFixed(2) + '</span>').join('') || '<span class="note">Nothing logged yet.</span>';
+
+  const call = $('p_call');
+  if (rounds.length < 15) {
+    call.innerHTML = '<div class="call"><div class="n">—</div><div class="z">Log 15 rounds to activate the models</div></div>';
+    return;
+  }
+
+  let rh = '<table><thead><tr><th>Model</th><th>Call</th><th>Cashout</th><th>Confidence</th></tr></thead><tbody>';
+  const calls = [];
+  MODELS.forEach(m => {
+    const p = predictWith(m.id, rounds);
+    calls.push(p.bucket);
+    rh += '<tr><td>' + m.name + '</td><td>' + BIN[p.bucket] + '</td><td>' + CASH[p.bucket].toFixed(2) + 'x</td><td>' + (p.conf ? (p.conf*100).toFixed(1) + '%' : '—') + '</td></tr>';
+  });
+  rh += '</tbody></table>';
+
+  const tally = {};
+  calls.forEach(b => tally[b] = (tally[b] || 0) + 1);
+  const top = Object.keys(tally).sort((a,b) => tally[b] - tally[a])[0];
+  const agree = tally[top];
+  const consensus = agree >= 3;
+
+  call.innerHTML = rh +
+    '<div class="call" style="' + (consensus ? 'border-color:#2ea043' : '') + '">' +
+      '<div class="n" style="' + (consensus ? 'color:#3fb950' : 'color:#8b949e') + '">' + (consensus ? CASH[top].toFixed(2) + 'x' : 'split') + '</div>' +
+      '<div class="z">' + (consensus ? agree + ' of 4 agree on ' + BIN[top] : 'No consensus, ' + agree + ' of 4 at most') + '</div>' +
+    '</div>' +
+    '<p class="note">' + (consensus ? 'Consensus is not correctness. Check the scoreboard first.' : 'A split call is a coin flip with extra steps.') + '</p>';
+}
+
+function doBacktest(){
+  const o = $('p_bt'); o.className = 'out show';
+
+  if (rounds.length < 15) {
+    o.innerHTML = '<span class="warn">Need 15 logged rounds to test. You have ' + rounds.length + '.</span>';
+    return;
+  }
+
+  const tally = {}; MODELS.forEach(m => tally[m.id] = { h: 0, n: 0 });
+  for (let i = 15; i < rounds.length; i++) {
+    const hist = rounds.slice(0, i), actual = binOf(rounds[i]);
+    MODELS.forEach(m => { if (predictWith(m.id, hist).bucket === actual) tally[m.id].h++; tally[m.id].n++; });
+  }
+
+  const rows = MODELS.map(m => ({ ...m, a: tally[m.id].h / tally[m.id].n * 100 })).sort((x,y) => y.a - x.a);
+  const baseA = rows.find(r => r.id === 'base').a;
+  const win = rows[0];
+  const call = predictWith(win.id, rounds);
+  const thin = tally.markov.n < 40;
+
+  const others = rows.slice(1).map(r => {
+    const c = predictWith(r.id, rounds);
+    return r.name + ': ' + CASH[c.bucket].toFixed(2) + 'x (' + r.a.toFixed(0) + '%)';
+  }).join(' · ');
+
+  let html =
+    '<div class="win">' +
+      '<div class="wl">Winning prediction</div>' +
+      '<div class="wn">' + win.name + ' &middot; ' + win.a.toFixed(1) + '% on ' + tally[win.id].n + ' replayed rounds</div>' +
+      '<div class="wx">' + CASH[call.bucket].toFixed(2) + 'x</div>' +
+      '<div class="wz">cash out at ' + CASH[call.bucket].toFixed(2) + 'x &middot; predicted zone ' + BIN[call.bucket] + (call.conf ? ' &middot; ' + (call.conf*100).toFixed(1) + '% confidence' : '') + '</div>' +
+      '<div class="others">Others now: ' + others + '</div>' +
+    '</div>';
+
+  if (thin) html += '<div class="verdict v-mid">Only ' + tally.markov.n + ' rounds replayed. Treat this call as provisional.</div>';
+
+  html += '<div class="rl" style="margin-top:12px"><span>Rounds replayed</span><span>' + tally.markov.n + '</span></div>';
+  html += '<table style="margin-top:8px"><thead><tr><th>Model</th><th>Accuracy</th><th>vs fixed</th></tr></thead><tbody>';
+  rows.forEach(r => {
+    const d = r.a - baseA;
+    const col = r.id === 'base' ? '#8b949e' : d > 1 ? '#3fb950' : d < -1 ? '#f85149' : '#d29922';
+    html += '<tr><td>' + r.name + (r.id === win.id ? ' ★' : '') + '</td><td style="color:' + col + '">' + r.a.toFixed(1) + '%</td><td style="color:' + col + '">' + (r.id === 'base' ? '—' : (d > 0 ? '+' : '') + d.toFixed(1)) + '</td></tr>';
+  });
+  html += '</tbody></table>';
+
+  html += '<div class="verdict ' + (win.id === 'base' ? 'v-bad' : win.a - baseA > 3 ? 'v-good' : 'v-mid') + '">' +
+    (win.id === 'base' ? 'The fixed guess wins. Nothing here has an edge.' : win.a - baseA > 3 ? win.name + ' is ' + (win.a - baseA).toFixed(1) + ' pts ahead of fixed. Use it.' : win.name + ' wins, but by under 3 pts. Marginal.') + '</div>';
+
+  o.innerHTML = html;
+}
+
+async function doVerify(){
+  const o = $('v_out'); o.className = 'out show';
+  const ss = $('v_ss').value.trim();
+  const cs = [$('v_c1').value.trim(), $('v_c2').value.trim(), $('v_c3').value.trim()];
+  const shown = parseFloat($('v_res').value), build = $('v_build').value;
+  if (!ss || cs.some(c => !c)) { o.innerHTML = '<span class="warn">Need all four seeds.</span>'; return; }
+  const hash = await sha512(build === '96' ? cs.join('') + ss : ss + cs.join(''));
+  const x = multFrom(hash, build);
+  let out = 'Round hash\n<span class="ok">' + hash + '</span>\n\nModel: <span class="big">' + x.toFixed(2) + 'x</span>\n\n';
+  out += isNaN(shown) ? '<span class="warn">No result entered.</span>'
+    : Math.abs(x - shown) < 0.011 ? '<span class="ok">PASS. Seeds reproduce the result.</span>'
+    : '<span class="bad">FAIL. Model gives ' + x.toFixed(2) + 'x, game showed ' + shown.toFixed(2) + 'x.</span>';
+  o.innerHTML = out;
+}
+
+function doHash(){
+  const o = $('h_out'); o.className = 'out show';
+  const raw = clean($('h_in').value);
+  if (raw.length < 13) { o.innerHTML = '<span class="warn">Need 13+ hex characters.</span>'; return; }
+  o.innerHTML = '<span class="big">' + multFrom(raw, $('h_build').value).toFixed(2) + 'x</span>';
+}
+
+function doLeak(){
+  const o = $('l_out'); o.className = 'out show';
+  const hits = clean($('l_in').value).match(/[0-9a-f]{13,128}/g) || [];
+  o.innerHTML = hits.length
+    ? hits.slice(0,6).map(h => h.slice(0,13) + '…  <span class="big">' + multFrom(h,97).toFixed(2) + 'x</span>' + (h.length === 128 ? '  <span class="ok">full hash</span>' : '')).join('\n')
+    : '<span class="warn">No hex string found.</span>';
+}
+
+[1.1,1.2,1.5,2,3,5,10,20,50,100].forEach(t => {
+  const tr = document.createElement('tr');
+  tr.innerHTML = '<td>' + t.toFixed(2) + 'x</td><td>' + (reach(t)*100).toFixed(1) + '%</td><td>0.97</td><td>' + (t/0.97).toFixed(1) + '</td>';
+  $('o_tb').appendChild(tr);
+});
+
+function doStreak(){
+  const o = $('s_out'); o.className = 'out show';
+  const x = parseFloat($('s_x').value), n = parseInt($('s_n').value);
+  if (!(x >= 1.01) || !(n > 0)) { o.innerHTML = '<span class="warn">Check inputs.</span>'; return; }
+  const p = Math.pow(1 - reach(x), n);
+  o.innerHTML = 'Chance of ' + n + ' misses in a row at ' + x.toFixed(2) + 'x: <span class="bad">' + (p*100).toFixed(3) + '%</span>\nAbout 1 session in ' + Math.round(1/p).toLocaleString() + '.\n\n<span class="ok">' + (p > 0.01 ? 'Normal, do not panic.' : 'Rare, not impossible.') + '</span>';
+}
+
+function doSurvive(){
+  const o = $('r_out'); o.className = 'out show';
+  const x = parseFloat($('r_x').value), B = parseFloat($('r_b').value), s = parseFloat($('r_s').value), N = parseInt($('r_n').value);
+  if (!(x >= 1.01) || !(B > 0) || !(s > 0) || !(N > 0)) { o.innerHTML = '<span class="warn">Check inputs.</span>'; return; }
+  const p = reach(x), runs = 20000;
+  let busts = 0, ups = 0, sum = 0; const finals = [];
+  for (let r = 0; r < runs; r++) {
+    let bal = B, dead = false;
+    for (let i = 0; i < N; i++) {
+      if (bal < s) { dead = true; break; }
+      bal -= s;
+      if (Math.random() < p) bal += s * x;
+      if (bal < s) { dead = true; break; }
+    }
+    if (dead) busts++; else { finals.push(bal); if (bal > B) ups++; }
+    sum += bal;
+  }
+  finals.sort((a,b) => a - b);
+  const bp = busts / runs * 100;
+  const col = bp > 40 ? '#f85149' : bp > 15 ? '#d29922' : '#3fb950';
+  const med = finals.length ? finals[Math.floor(finals.length / 2)] : 0;
+  o.innerHTML =
+    '<div class="rl"><span>Reaches ' + x.toFixed(2) + 'x</span><span>' + (p*100).toFixed(1) + '%</span></div>' +
+    '<div class="rl"><span>Goes bust</span><span class="big" style="color:' + col + '">' + bp.toFixed(1) + '%</span></div>' +
+    '<div class="bar"><i style="width:' + Math.min(100,bp) + '%;background:' + col + '"></i></div>' +
+    '<div class="rl"><span>Up at end</span><span>' + (ups/runs*100).toFixed(1) + '%</span></div>' +
+    '<div class="rl"><span>Median finish</span><span>' + med.toFixed(0) + '</span></div>' +
+    '<div class="rl"><span>Mean finish</span><span>' + (sum/runs).toFixed(0) + '</span></div>' +
+    '<div class="rl"><span>Losses to bust</span><span>' + Math.ceil(B/s) + ' in a row</span></div>' +
+    '<div class="verdict ' + (bp > 40 ? 'v-bad' : bp > 15 ? 'v-mid' : 'v-good') + '">' +
+      (bp > 40 ? 'Stake too big for this bankroll' : bp > 15 ? 'Workable, expect drawdowns' : 'Well sized') + '</div>';
+}
+
+function doStake(){
+  const o = $('k_out'); o.className = 'out show';
+  const x = parseFloat($('k_x').value), B = parseFloat($('k_b').value), s0 = parseFloat($('k_s').value), N = parseInt($('k_n').value);
+  if (!(x >= 1.01) || !(B > 0) || !(s0 > 0) || !(N > 0)) { o.innerHTML = '<span class="warn">Check inputs.</span>'; return; }
+  const p = reach(x), runs = 20000, modes = ['Flat','Martingale','Percent 4%'];
+  const stats = modes.map(() => ({ bust: 0, med: [], mean: 0 }));
+  for (let m = 0; m < 3; m++) for (let r = 0; r < runs; r++) {
+    let bal = B, s = s0, dead = false;
+    for (let i = 0; i < N; i++) {
+      if (m === 2) s = Math.max(1, bal * 0.04);
+      if (bal < s) { dead = true; break; }
+      bal -= s;
+      if (Math.random() < p) { bal += s * x; if (m === 1) s = s0; } else if (m === 1) s *= 2;
+      if (bal < s) { dead = true; break; }
+    }
+    if (dead) stats[m].bust++; else stats[m].med.push(bal);
+    stats[m].mean += bal;
+  }
+  let html = '<table><thead><tr><th>Plan</th><th>Bust</th><th>Median</th><th>Mean</th></tr></thead><tbody>';
+  stats.forEach((st, i) => {
+    st.med.sort((a,b) => a - b);
+    const bp = st.bust / runs * 100;
+    const md = st.med.length ? st.med[Math.floor(st.med.length / 2)] : 0;
+    html += '<tr><td>' + modes[i] + '</td><td style="color:' + (bp > 40 ? '#f85149' : bp > 15 ? '#d29922' : '#3fb950') + '">' + bp.toFixed(1) + '%</td><td>' + md.toFixed(0) + '</td><td>' + (st.mean/runs).toFixed(0) + '</td></tr>';
+  });
+  o.innerHTML = html + '</tbody></table><p class="note" style="margin-top:10px">Martingale lifts the win rate, drops the median, then busts harder on the tail. All three still average below the starting bankroll.</p>';
+}
+
+function renderLog(){
+  const o = $('g_out'); o.className = 'out show';
+  if (!rounds.length) { o.innerHTML = '<span class="warn">No rounds logged yet.</span>'; return; }
+  const n = rounds.length, obs = new Array(8).fill(0);
+  rounds.forEach(v => obs[binOf(v)]++);
+  let chi = 0;
+  obs.forEach((c, i) => { const e = n * EXP[i]; if (e > 0) chi += (c - e) ** 2 / e; });
+  const ge2 = rounds.filter(v => v >= 2).length / n * 100;
+  const med = [...rounds].sort((a,b) => a-b)[Math.floor(n/2)];
+  let html = '<div class="rl"><span>Rounds</span><span>' + n + '</span></div>' +
+    '<div class="rl"><span>Median (model 1.94x)</span><span>' + med.toFixed(2) + 'x</span></div>' +
+    '<div class="rl"><span>Reached 2x (model 48.5%)</span><span>' + ge2.toFixed(1) + '%</span></div>' +
+    '<div class="rl"><span>Chi-square (7 df)</span><span>' + chi.toFixed(2) + '</span></div>';
+  if (n < 100) html += '<p class="note warn" style="margin-top:10px">Under 100 rounds this is noise.</p>';
+  html += '<table style="margin-top:10px"><thead><tr><th>Range</th><th>Seen</th><th>Model</th></tr></thead><tbody>';
+  BIN.forEach((b, i) => { html += '<tr><td>' + b + '</td><td>' + obs[i] + '</td><td>' + (EXP[i]*100).toFixed(1) + '%</td></tr>'; });
+  html += '</tbody></table>';
+  if (n >= 100) html += '<div class="verdict ' + (chi < 14.07 ? 'v-good' : chi < 18.48 ? 'v-mid' : 'v-bad') + '">' + (chi < 14.07 ? 'Consistent with a fair 97% game' : chi < 18.48 ? 'Borderline' : 'Off the model') + '</div>';
+  o.innerHTML = html;
+}
+
+function addRound(){
+  const v = parseFloat($('g_in').value);
+  if (!(v >= 1)) return;
+  const hist = rounds.slice();
+  rounds.push(v); save();
+  if (hist.length >= 15) {
+    MODELS.forEach(m => {
+      score[m.id].n++;
+      if (predictWith(m.id, hist).bucket === binOf(v)) score[m.id].h++;
+    });
+    saveScore();
+  }
+  $('g_in').value = '';
+  renderLog(); renderPredict();
+}
+function undoRound(){ rounds.pop(); save(); renderLog(); renderPredict(); }
+function clearRounds(){ rounds = []; save(); renderLog(); renderPredict(); }
+function resetScore(){ MODELS.forEach(m => score[m.id] = { h: 0, n: 0 }); saveScore(); renderPredict(); }
+$('g_in').addEventListener('keydown', e => { if (e.key === 'Enter') addRound(); });
+
+renderLog();
+renderPredict();
+</script>
+</body>
+</html>
