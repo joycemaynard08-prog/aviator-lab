@@ -94,8 +94,14 @@
   </div>
 
   <div class="card">
+    <h2>Prediction history</h2>
+    <p class="note">Every call is reconstructed from the rounds available before that result. Green means the model's zone matched the actual result.</p>
+    <div id="p_history"></div>
+  </div>
+
+  <div class="card">
     <h2>Run the test</h2>
-    <p class="note">Replays your history, ranks all four, then calls the next round with whichever model actually won.</p>
+    <p class="note">Walk-forward replay: each call only uses rounds that came before it. The adaptive selector chooses a model from earlier results, then tests that choice on the next result.</p>
     <button class="bigact" onclick="doBacktest()">RUN TEST</button>
     <div class="out" id="p_bt"></div>
   </div>
@@ -295,6 +301,39 @@ function predictWith(id, hist){
 }
 const accOf = id => score[id].n ? score[id].h / score[id].n * 100 : 0;
 
+function getPredictionHistory(){
+  const history = [];
+  for (let i = 15; i < rounds.length; i++) {
+    const hist = rounds.slice(0, i);
+    const actual = rounds[i];
+    const calls = MODELS.map(m => ({ id: m.id, ...predictWith(m.id, hist) }));
+    history.push({ round: i + 1, actual, calls });
+  }
+  return history;
+}
+
+function renderPredictionHistory(){
+  const o = $('p_history');
+  if (!o) return;
+  const history = getPredictionHistory();
+  if (!history.length) {
+    o.innerHTML = '<div class="call"><div class="n">—</div><div class="z">Your first scored call will appear after 15 setup rounds.</div></div>';
+    return;
+  }
+
+  let html = '<p class="note">Showing the latest ' + Math.min(10, history.length) + ' of ' + history.length + ' scored calls.</p>';
+  history.slice(-10).reverse().forEach(entry => {
+    html += '<div class="rl"><span>Round ' + entry.round + '</span><span>Actual ' + entry.actual.toFixed(2) + 'x</span></div><div class="chips">';
+    entry.calls.forEach(call => {
+      const hit = call.bucket === binOf(entry.actual);
+      const model = MODELS.find(m => m.id === call.id);
+      html += '<span class="chip ' + (hit ? 'hi' : 'lo') + '">' + model.name + ' ' + CASH[call.bucket].toFixed(2) + 'x ' + (hit ? '✓' : '×') + '</span>';
+    });
+    html += '</div>';
+  });
+  o.innerHTML = html;
+}
+
 function renderPredict(){
   const board = $('p_board');
   const scored = Math.max(...MODELS.map(m => score[m.id].n));
@@ -312,6 +351,7 @@ function renderPredict(){
   bh += '<div class="verdict ' + (scored < 100 ? 'v-mid' : leader.id === 'base' ? 'v-bad' : 'v-good') + '">' +
     (scored < 100 ? 'Keep logging' : leader.id === 'base' ? 'The fixed guess is winning. Models add nothing.' : leader.name + ' leads by ' + (accOf(leader.id) - baseAcc).toFixed(1) + ' pts') + '</div>';
   board.innerHTML = bh;
+  renderPredictionHistory();
 
   $('p_recent').innerHTML = rounds.slice(-12).map(v =>
     '<span class="chip ' + (v >= 2 ? 'hi' : 'lo') + '">' + v.toFixed(2) + '</span>').join('') || '<span class="note">Nothing logged yet.</span>';
@@ -355,16 +395,37 @@ function syncLoggerPrediction(){
 
 function doBacktest(){
   const o = $('p_bt'); o.className = 'out show';
+  const history = getPredictionHistory();
 
-  if (rounds.length < 15) {
-    o.innerHTML = '<span class="warn">Need 15 logged rounds to test. You have ' + rounds.length + '.</span>';
+  if (!history.length) {
+    o.innerHTML = '<span class="warn">Need 15 setup rounds plus one result to test. You have ' + rounds.length + ' logged.</span>';
     return;
   }
 
   const tally = {}; MODELS.forEach(m => tally[m.id] = { h: 0, n: 0 });
-  for (let i = 15; i < rounds.length; i++) {
-    const hist = rounds.slice(0, i), actual = binOf(rounds[i]);
-    MODELS.forEach(m => { if (predictWith(m.id, hist).bucket === actual) tally[m.id].h++; tally[m.id].n++; });
+  history.forEach(entry => {
+    entry.calls.forEach(call => {
+      tally[call.id].n++;
+      if (call.bucket === binOf(entry.actual)) tally[call.id].h++;
+    });
+  });
+
+  const adaptive = { h: 0, n: 0 };
+  for (let i = 1; i < history.length; i++) {
+    const prior = {}; MODELS.forEach(m => prior[m.id] = { h: 0, n: 0 });
+    history.slice(0, i).forEach(entry => entry.calls.forEach(call => {
+      prior[call.id].n++;
+      if (call.bucket === binOf(entry.actual)) prior[call.id].h++;
+    }));
+    let selected = MODELS.find(m => m.id === 'base');
+    MODELS.forEach(m => {
+      const current = prior[m.id].h / prior[m.id].n;
+      const best = prior[selected.id].h / prior[selected.id].n;
+      if (current > best) selected = m;
+    });
+    const chosen = history[i].calls.find(call => call.id === selected.id);
+    adaptive.n++;
+    if (chosen.bucket === binOf(history[i].actual)) adaptive.h++;
   }
 
   const rows = MODELS.map(m => ({ ...m, a: tally[m.id].h / tally[m.id].n * 100 })).sort((x,y) => y.a - x.a);
@@ -380,7 +441,7 @@ function doBacktest(){
 
   let html =
     '<div class="win">' +
-      '<div class="wl">Winning prediction</div>' +
+      '<div class="wl">Historical candidate</div>' +
       '<div class="wn">' + win.name + ' &middot; ' + win.a.toFixed(1) + '% on ' + tally[win.id].n + ' replayed rounds</div>' +
       '<div class="wx">' + CASH[call.bucket].toFixed(2) + 'x</div>' +
       '<div class="wz">cash out at ' + CASH[call.bucket].toFixed(2) + 'x &middot; predicted zone ' + BIN[call.bucket] + (call.conf ? ' &middot; ' + (call.conf*100).toFixed(1) + '% confidence' : '') + '</div>' +
@@ -390,6 +451,7 @@ function doBacktest(){
   if (thin) html += '<div class="verdict v-mid">Only ' + tally.markov.n + ' rounds replayed. Treat this call as provisional.</div>';
 
   html += '<div class="rl" style="margin-top:12px"><span>Rounds replayed</span><span>' + tally.markov.n + '</span></div>';
+  html += '<div class="rl"><span>Adaptive selector</span><span>' + (adaptive.n ? (adaptive.h / adaptive.n * 100).toFixed(1) + '% on ' + adaptive.n + ' rounds' : 'Need 2 scored calls') + '</span></div>';
   html += '<table style="margin-top:8px"><thead><tr><th>Model</th><th>Accuracy</th><th>vs fixed</th></tr></thead><tbody>';
   rows.forEach(r => {
     const d = r.a - baseA;
@@ -399,7 +461,7 @@ function doBacktest(){
   html += '</tbody></table>';
 
   html += '<div class="verdict ' + (win.id === 'base' ? 'v-bad' : win.a - baseA > 3 ? 'v-good' : 'v-mid') + '">' +
-    (win.id === 'base' ? 'The fixed guess wins. Nothing here has an edge.' : win.a - baseA > 3 ? win.name + ' is ' + (win.a - baseA).toFixed(1) + ' pts ahead of fixed. Use it.' : win.name + ' wins, but by under 3 pts. Marginal.') + '</div>';
+    (win.id === 'base' ? 'The fixed guess led this replay. No edge is shown.' : win.a - baseA > 3 ? win.name + ' led this replay by ' + (win.a - baseA).toFixed(1) + ' pts. Treat it as a candidate, not a guarantee.' : win.name + ' led, but by under 3 pts. The difference is marginal.') + '</div>';
 
   o.innerHTML = html;
 }
