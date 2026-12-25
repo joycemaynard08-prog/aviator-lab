@@ -24,7 +24,8 @@
   h2{font-size:15px;margin:0 0 6px;color:#79c0ff}
   p.note{color:#8b949e;font-size:12px;margin:0 0 10px}
   label{display:block;color:#8b949e;font-size:11px;text-transform:uppercase;margin:0 0 4px}
-  input,select{width:100%;font-family:ui-monospace,monospace;font-size:13px;background:#0b0e14;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:9px;margin-bottom:10px}
+  input,select,textarea{width:100%;font-family:ui-monospace,monospace;font-size:13px;background:#0b0e14;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:9px;margin-bottom:10px}
+  textarea{min-height:92px;resize:vertical}
   button.act{background:#238636;border:1px solid #2ea043;color:#fff;font-weight:600;font-size:13px;border-radius:6px;padding:9px 16px;cursor:pointer;font-family:inherit}
   button.bigact{width:100%;background:#1f6feb;border:1px solid #388bfd;color:#fff;font-weight:700;font-size:15px;border-radius:8px;padding:14px;cursor:pointer;font-family:inherit}
   button.ghost{background:#21262d;border:1px solid #30363d;color:#c9d1d9;font-weight:600;font-size:12px;border-radius:6px;padding:8px 13px;cursor:pointer;font-family:inherit}
@@ -113,6 +114,9 @@
     <p class="note">Type each multiplier as it lands and press Enter. Every model's call is scored against it automatically.</p>
     <label>Multiplier</label><input id="g_in" placeholder="1.82">
     <button class="act" onclick="addRound()">Add</button>
+    <label style="margin-top:14px">Add many at once</label>
+    <textarea id="g_bulk" placeholder="1.82, 2.14, 1.07&#10;3.50 1.44 2.01"></textarea>
+    <button class="act" onclick="addBulkRounds()">Add all multipliers</button>
     <button class="ghost" onclick="undoRound()">Undo</button>
     <button class="ghost" onclick="clearRounds()">Clear</button>
     <div class="out" id="g_out"></div>
@@ -512,9 +516,7 @@ function renderLog(){
   o.innerHTML = html;
 }
 
-function addRound(){
-  const v = parseFloat($('g_in').value);
-  if (!(v >= 1)) return;
+function recordRound(v){
   const hist = rounds.slice();
   rounds.push(v); save();
   if (hist.length >= 15) {
@@ -524,7 +526,30 @@ function addRound(){
     });
     saveScore();
   }
+}
+
+function addRound(){
+  const v = parseFloat($('g_in').value);
+  if (!(v >= 1)) return;
+  recordRound(v);
   $('g_in').value = '';
+  renderLog(); renderPredict();
+}
+
+function addBulkRounds(){
+  const raw = $('g_bulk').value.trim();
+  if (!raw) return;
+  const tokens = raw.split(/[\s,;]+/).filter(Boolean);
+  const values = tokens.map(Number);
+  if (values.some(v => !Number.isFinite(v) || v < 1)) {
+    $('g_out').className = 'out show';
+    $('g_out').innerHTML = '<span class="warn">Use only multipliers of 1.00 or higher, separated by commas, spaces, or new lines. Nothing was added.</span>';
+    return;
+  }
+  values.forEach(recordRound);
+  $('g_bulk').value = '';
+  $('g_out').className = 'out show';
+  $('g_out').innerHTML = '<span class="ok">Added ' + values.length + ' multiplier' + (values.length === 1 ? '' : 's') + '.</span>';
   renderLog(); renderPredict();
 }
 function undoRound(){ rounds.pop(); save(); renderLog(); renderPredict(); }
